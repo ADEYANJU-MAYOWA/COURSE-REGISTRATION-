@@ -1,0 +1,201 @@
+Html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Course Registration & Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <h1>Course Registration System</h1>
+
+  <!-- PART A: COURSE REGISTRATION -->
+  <section class="card">
+    <h2>Register Course</h2>
+
+    <form id="courseForm">
+      <input type="text" id="studentName" placeholder="Student Name" />
+      <input type="text" id="matricNumber" placeholder="Matric Number (LCU/CS/2023/001)" />
+      <input type="text" id="courseCode" placeholder="Course Code" />
+      <input type="text" id="courseTitle" placeholder="Course Title" />
+      <button type="submit">Register</button>
+    </form>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Matric No</th>
+          <th>Course Code</th>
+          <th>Course Title</th>
+        </tr>
+      </thead>
+      <tbody id="courseTable"></tbody>
+    </table>
+  </section>
+
+  <!-- PART B: API DASHBOARD -->
+  <section class="card">
+    <h2>Country Dashboard</h2>
+    <button id="refreshBtn">Refresh Data</button>
+
+    <p id="status"></p>
+
+    <div id="countryData"></div>
+  </section>
+
+  <script src="script.js"></script>
+</body>
+
+
+</html>
+
+Css
+body {
+  font-family: Arial, sans-serif;
+  margin: 0;
+  padding: 15px;
+  background: #f4f6f8;
+}
+
+h1 {
+  text-align: center;
+}
+
+.card {
+  background: #fff;
+  padding: 15px;
+  margin: 15px auto;
+  max-width: 800px;
+  border-radius: 6px;
+}
+
+form {
+  display: grid;
+  gap: 10px;
+}
+
+input, button {
+  padding: 10px;
+  font-size: 16px;
+}
+
+button {
+  background: #007bff;
+  color: #fff;
+  border: none;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #0056b3;
+}
+
+table {
+  width: 100%;
+  margin-top: 15px;
+  border-collapse: collapse;
+}
+
+th, td {
+  border: 1px solid #ddd;
+  padding: 8px;
+}
+
+#countryData {
+  margin-top: 15px;
+}
+
+/* RESPONSIVE */
+@media (max-width: 600px) {
+  table, thead, tbody, tr, td, th {
+    font-size: 14px;
+  }
+}
+
+Javascript
+// =====================
+// PART A: COURSE MODULE
+// =====================
+const form = document.getElementById("courseForm");
+const table = document.getElementById("courseTable");
+
+const matricPattern = /^LCU\/[A-Z]{2}\/\d{4}\/\d{3}$/;
+
+let courses = JSON.parse(localStorage.getItem("courses")) || [];
+
+function displayCourses() {
+  table.innerHTML = "";
+  courses.forEach(course => {
+    table.innerHTML += `
+      <tr>
+        <td>${course.name}</td>
+        <td>${course.matric}</td>
+        <td>${course.code}</td>
+        <td>${course.title}</td>
+      </tr>
+    `;
+  });
+}
+
+displayCourses();
+
+form.addEventListener("submit", e => {
+  e.preventDefault();
+
+  const name = studentName.value.trim();
+  const matric = matricNumber.value.trim();
+  const code = courseCode.value.trim();
+  const title = courseTitle.value.trim();
+
+  if (!name || !matric || !code || !title) {
+    alert("All fields are required");
+    return;
+  }
+
+  if (!matricPattern.test(matric)) {
+    alert("Invalid matric number format");
+    return;
+  }
+
+  courses.push({ name, matric, code, title });
+  localStorage.setItem("courses", JSON.stringify(courses));
+  displayCourses();
+  form.reset();
+});
+
+// =====================
+// PART B: API DASHBOARD
+// =====================
+const statusText = document.getElementById("status");
+const countryData = document.getElementById("countryData");
+const refreshBtn = document.getElementById("refreshBtn");
+
+async function fetchCountry() {
+  statusText.textContent = "Loading...";
+  countryData.innerHTML = "";
+
+  try {
+    const res = await fetch("https://restcountries.com/v3.1/all");
+    if (!res.ok) throw new Error("Failed to fetch data");
+
+    const data = await res.json();
+    const country = data[Math.floor(Math.random() * data.length)];
+
+    countryData.innerHTML = `
+      <p><strong>Country:</strong> ${country.name.common}</p>
+      <p><strong>Capital:</strong> ${country.capital?.[0]}</p>
+      <p><strong>Population:</strong> ${country.population.toLocaleString()}</p>
+      <p><strong>Region:</strong> ${country.region}</p>
+    `;
+
+    statusText.textContent = "";
+  } catch (error) {
+    statusText.textContent = "Error loading data";
+  }
+}
+
+refreshBtn.addEventListener("click", fetchCountry);
+fetchCountry();
